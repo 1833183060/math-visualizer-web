@@ -1,0 +1,46 @@
+MathStudio uses Qt 6.8.3 (Qt Core, Gui, Widgets and related plugins)
+by The Qt Company Ltd and contributors, under the GNU Lesser General
+Public License version 3. The unmodified qtloader.js is distributed under
+the GNU General Public License version 3. See LGPL-3.0-only.txt and
+GPL-3.0-only.txt in this directory.
+
+Qt source and build instructions, including third-party notices:
+https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz
+https://doc.qt.io/qt-6.8/wasm.html
+
+You may modify the Qt libraries and reverse engineer the application
+to debug those modifications. The relink.zip archive in this directory contains only compiled
+application objects and libraries. Extract it here, preserving the relink/
+folder. For a compatible Qt build, save the following lines in a new file
+named relink/CMakeLists.txt:
+
+cmake_minimum_required(VERSION 3.25)
+project(MathStudioRelink LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
+file(GLOB objects CONFIGURE_DEPENDS "*/*.o" "*/*.obj")
+file(GLOB libraries CONFIGURE_DEPENDS "*.a")
+qt_add_executable(relinked ${objects})
+set_target_properties(relinked PROPERTIES
+    LINKER_LANGUAGE CXX
+    QT_WASM_EXPORT_NAME visualizer_entry
+    OUTPUT_NAME MathStudio
+)
+target_link_libraries(relinked PRIVATE ${libraries}
+    Qt6::Core Qt6::Gui Qt6::Widgets
+)
+
+With Emscripten 3.1.56 activated, run:
+
+cmake -S relink -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH=<host-qt> -DCMAKE_TOOLCHAIN_FILE=<wasm-qt>/lib/cmake/Qt6/qt.toolchain.cmake
+cmake --build build
+
+Replace MathStudio.js, MathStudio.wasm and qtloader.js in a local
+copy of the site with the files from build/. Serve it over HTTP.
+
+The embedded font is a subset of Noto Sans SC Regular, with subscript
+and superscript symbols added. Copyright 2014-2021 Adobe. See OFL.txt.
+https://github.com/google/fonts/tree/main/ofl/notosanssc
+
+Additional glyphs from Noto Sans Math, copyright 2022 The Noto Project
+Authors. See Math-OFL.txt.
+https://github.com/google/fonts/tree/main/ofl/notosansmath

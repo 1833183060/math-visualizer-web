@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161c24">
+  <link rel="icon" href="data:,">
+  <title>数学可视化实验室 · MathStudio</title>
+  <style>
+    body { margin: 0; color: #eceff1; background: #161c24; font: 16px system-ui, sans-serif; }
+    #screen { width: 100%; height: 100dvh; min-width: 1100px; min-height: 680px; }
+    #status { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #161c24; }
+    h1 { font-size: 24px; margin: 0; }
+    p { color: #b0bec5; }
+    a { color: #90caf9; }
+  </style>
+</head>
+<body>
+  <main id="screen"></main>
+  <div id="status" role="status">
+    <h1>数学可视化实验室</h1>
+    <p id="message">正在加载 MathStudio…</p>
+    <a href="./" id="retry" hidden>重新加载</a>
+    <noscript>请启用 JavaScript 和 WebAssembly。</noscript>
+  </div>
+  <script src="./qtloader.js"></script>
+  <script src="./MathStudio.js"></script>
+  <script>
+    const overlay = document.getElementById('status');
+    function failed(error) {
+      console.error(error);
+      overlay.style.display = 'grid';
+      document.getElementById('message').textContent = '程序未能运行，请检查网络和浏览器的 WebAssembly 支持。';
+      document.getElementById('retry').hidden = false;
+    }
+    try {
+      qtLoad({
+        qt: {
+          entryFunction: window.visualizer_entry,
+          containerElements: [document.getElementById('screen')],
+          onLoaded: () => { overlay.style.display = 'none'; },
+          onExit: failed
+        }
+      }).catch(failed);
+    } catch (error) {
+      failed(error);
+    }
+  </script>
+</body>
+</html>
