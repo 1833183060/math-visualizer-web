@@ -32,48 +32,106 @@
     const message = document.getElementById('message');
     const progress = document.getElementById('progress');
     // The install step fills this in. An unpacked build or ?raw uses Qt's loader.
-    const bundle = {"version": "4c2e05244e08b5c7", "sizes": [944062, 944062, 944062, 944062, 944062, 944057]};
-    async function loadPart(index, signal) {
-      const path = './MathStudio.wasm.' + index + '.bin?v=' + bundle.version;
-      for (let attempt = 0; ; ++attempt) {
-        let offset = 0;
-        try {
-          const response = await fetch(path, {signal, cache: attempt ? 'reload' : 'default'});
-          if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
-          const part = new Uint8Array(bundle.sizes[index]);
-          const reader = response.body.getReader();
-          for (;;) {
-            const {done, value} = await reader.read();
-            if (done) break;
-            part.set(value, offset);
-            offset += value.length;
-            progress.value += value.length;
+    const bundle = {"version": "4c2e05244e08b5c7", "sizes": [944062, 944062, 944062, 944062, 944062, 944057], "cdn": "https://cdn.jsdelivr.net/gh/1833183060/math-visualizer-web@6669fcc17eb9ca203a2aea07a4ddf0df9c4e3810/", "hashes": ["HLBywj6a0TM96lp69InwOGnfGEq5I1tuO+cuWH3HKtY=", "VW5CH8A68QvXLmHDRj7veP/JHcP0zPeQiX/QHIhkIAo=", "tL2h2YfU/nncSXMtLdWjmALoYkGLHFlgjDbwbAFjuHk=", "jLP8LBHqKf9YannTgjKfgBG8kW/8qrEJu4yHHLeibek=", "9CMsfLdP+X1DLGIcmgTHRNRQ5NMkLDXLh6zqHbuPP30=", "hSM9xabeuk/f06eeTJXiDin+lSZyo+LxCW7ZPimDfN4="]};
+    const options = new URLSearchParams(location.search);
+    async function openPart(index, signal, edge, probe = false, reload = false) {
+      const file = 'MathStudio.wasm.' + index + '.bin';
+      const path = edge ? bundle.cdn + file : './' + file + '?v=' + bundle.version;
+      edge?.watch();
+      const response = await fetch(path, {
+        signal, cache: reload ? 'reload' : 'default', referrerPolicy: 'no-referrer'
+      });
+      if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+
+      const reader = response.body.getReader();
+      const part = new Uint8Array(bundle.sizes[index]);
+      let offset = 0;
+      async function readUntil(limit, report) {
+        while (offset < limit) {
+          const {done, value} = await reader.read();
+          if (done) {
+            if (offset !== part.length) throw new Error('Incomplete ' + path);
+            break;
           }
-          if (offset !== part.length) throw new Error('Incomplete ' + path);
+          edge?.watch();
+          part.set(value, offset);
+          offset += value.length;
+          if (report) progress.value += value.length;
+        }
+      }
+      if (probe) await readUntil(Math.min(65536, part.length), false);
+      async function finish() {
+        progress.value += offset;
+        try {
+          await readUntil(Infinity, true);
+          if (edge) {
+            const digest = await crypto.subtle.digest('SHA-256', part);
+            if (btoa(String.fromCharCode(...new Uint8Array(digest))) !== bundle.hashes[index])
+              throw new Error('Invalid CDN part ' + file);
+          }
           return part;
         } catch (error) {
-          if (signal.aborted || attempt) throw error;
           progress.value -= offset;
+          throw error;
         }
+      }
+      return {edge, finish};
+    }
+
+    async function chooseSource(signal, edge) {
+      if (!bundle.cdn || options.has('origin') || !globalThis.crypto?.subtle || !Promise.any) return;
+      // Reuse the first 64 KiB from the faster connection and cancel the other.
+      const origin = new AbortController();
+      signal.addEventListener('abort', () => origin.abort(), {once:true});
+      try {
+        const first = await Promise.any([
+          openPart(0, edge.signal, edge, true), openPart(0, origin.signal, null, true)
+        ]);
+        (first.edge ? origin : edge).abort();
+        return first;
+      } catch {
+        // Both probes failed. Use the ordinary same-origin retry path.
+      }
+    }
+
+    async function loadPart(index, signal, first) {
+      const edge = first?.edge;
+      try {
+        const source = index === 0 && first ? first : await openPart(index, edge?.signal || signal, edge);
+        return await source.finish();
+      } catch (error) {
+        if (signal.aborted) throw error;
+        const retry = await openPart(index, signal, null, false, !edge);
+        return retry.finish();
       }
     }
 
     async function loadModule() {
       const controller = new AbortController();
+      // A browser may queue entire requests behind others on a slow connection.
+      // Only switch to the origin when the whole CDN transfer stops progressing.
+      const edge = new AbortController();
+      let idle;
+      edge.watch = () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => edge.abort(), 15000);
+      };
       try {
         const unzip = new DecompressionStream('gzip');
         progress.max = bundle.sizes.reduce((a,b) => a+b, 0);
         progress.value = 0;
         message.textContent = '正在下载 MathStudio · ' + (progress.max / 1e6).toFixed(1) + ' MB';
+        const first = await chooseSource(controller.signal, edge);
         // Fetch concurrently, feeding a single gzip stream in file order.
         const stream = new ReadableStream({
           start(output) {
             const ready = [];
             let next = 0;
             Promise.all(bundle.sizes.map(async (_,i) => {
-              ready[i] = await loadPart(i,controller.signal);
+              ready[i] = await loadPart(i,controller.signal,first);
               while (ready[next]) output.enqueue(ready[next++]);
             })).then(() => {
+              clearTimeout(idle);
               output.close();
               message.textContent = '正在启动 MathStudio…';
             }).catch(error => output.error(error));
@@ -83,6 +141,8 @@
         return await WebAssembly.compileStreaming(response);
       } catch (error) {
         controller.abort();
+        edge.abort();
+        clearTimeout(idle);
         console.warn('Compressed startup failed, using original WebAssembly', error);
         progress.removeAttribute('value');
         message.textContent = '正在加载兼容版本…';
@@ -91,7 +151,7 @@
         return WebAssembly.compileStreaming(response);
       }
     }
-    const compiled = bundle && !new URLSearchParams(location.search).has('raw') &&
+    const compiled = bundle && !options.has('raw') &&
       typeof DecompressionStream === 'function' && typeof WebAssembly === 'object' &&
       WebAssembly.compileStreaming && loadModule();
     // Qt attaches its error handler once both external scripts have arrived.
