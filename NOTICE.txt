@@ -36,6 +36,8 @@ cmake --build build
 
 Replace MathStudio.js, MathStudio.wasm and qtloader.js in a local
 copy of the site with the files from build/. Serve it over HTTP.
+Open index.html?raw to load your local Wasm directly, bypassing the
+precompressed download parts.
 
 The embedded font is a subset of Noto Sans SC Regular, with subscript
 and superscript symbols added. Copyright 2014-2021 Adobe. See OFL.txt.
