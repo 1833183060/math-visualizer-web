@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#161c24">
   <link rel="icon" href="data:,">
   <link rel="preload" href="./qtloader.js" as="script">
-  <link rel="preload" href="./MathStudio.js" as="script">
+  <link rel="preload" href="./MathStudio.js?v=1922a12e9b66ed7c" as="script">
   <title>数学可视化实验室 · MathStudio</title>
   <style>
     body { margin: 0; color: #eceff1; background: #161c24; font: 16px system-ui, sans-serif; }
@@ -32,7 +32,7 @@
     const message = document.getElementById('message');
     const progress = document.getElementById('progress');
     // The install step fills this in. An unpacked build or ?raw uses Qt's loader.
-    const bundle = {"version": "4c2e05244e08b5c7", "sizes": [944062, 944062, 944062, 944062, 944062, 944057], "cdn": "https://cdn.jsdelivr.net/gh/1833183060/math-visualizer-web@6669fcc17eb9ca203a2aea07a4ddf0df9c4e3810/", "hashes": ["HLBywj6a0TM96lp69InwOGnfGEq5I1tuO+cuWH3HKtY=", "VW5CH8A68QvXLmHDRj7veP/JHcP0zPeQiX/QHIhkIAo=", "tL2h2YfU/nncSXMtLdWjmALoYkGLHFlgjDbwbAFjuHk=", "jLP8LBHqKf9YannTgjKfgBG8kW/8qrEJu4yHHLeibek=", "9CMsfLdP+X1DLGIcmgTHRNRQ5NMkLDXLh6zqHbuPP30=", "hSM9xabeuk/f06eeTJXiDin+lSZyo+LxCW7ZPimDfN4="]};
+    const bundle = {"version": "1922a12e9b66ed7c", "sizes": [949645, 949645, 949645, 949645, 949645, 949645]};
     const options = new URLSearchParams(location.search);
     function createSource(cdn) {
       const controller = new AbortController();
@@ -157,7 +157,7 @@
     if (compiled) compiled.catch(() => {});
   </script>
   <script src="./qtloader.js"></script>
-  <script src="./MathStudio.js"></script>
+  <script src="./MathStudio.js?v=1922a12e9b66ed7c"></script>
   <script>
     function failed(error) {
       console.error(error);
@@ -167,7 +167,9 @@
       document.getElementById('retry').hidden = false;
     }
     try {
+      const feature = options.get('feature');
       qtLoad({
+        arguments: feature && /^[a-z][a-z0-9-]*$/.test(feature) ? ['--feature', feature] : [],
         qt: {
           entryFunction: window.visualizer_entry,
           module: compiled,

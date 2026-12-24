@@ -9,27 +9,9 @@ https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8
 https://doc.qt.io/qt-6.8/wasm.html
 
 You may modify the Qt libraries and reverse engineer the application
-to debug those modifications. The relink.zip archive in this directory contains only compiled
-application objects and libraries. Extract it here, preserving the relink/
-folder. For a compatible Qt build, save the following lines in a new file
-named relink/CMakeLists.txt:
-
-cmake_minimum_required(VERSION 3.25)
-project(MathStudioRelink LANGUAGES CXX)
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
-file(GLOB objects CONFIGURE_DEPENDS "*/*.o" "*/*.obj")
-file(GLOB libraries CONFIGURE_DEPENDS "*.a")
-qt_add_executable(relinked ${objects})
-set_target_properties(relinked PROPERTIES
-    LINKER_LANGUAGE CXX
-    QT_WASM_EXPORT_NAME visualizer_entry
-    OUTPUT_NAME MathStudio
-)
-target_link_libraries(relinked PRIVATE ${libraries}
-    Qt6::Core Qt6::Gui Qt6::Widgets
-)
-
-With Emscripten 3.1.56 activated, run:
+to debug those modifications. Extract relink.zip here to obtain the relink/ directory containing the compiled
+application objects and a CMake project for linking against a compatible
+Qt build. With Emscripten 3.1.56 activated, run:
 
 cmake -S relink -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH=<host-qt> -DCMAKE_TOOLCHAIN_FILE=<wasm-qt>/lib/cmake/Qt6/qt.toolchain.cmake
 cmake --build build
