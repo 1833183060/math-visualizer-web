@@ -32,7 +32,7 @@
     const message = document.getElementById('message');
     const progress = document.getElementById('progress');
     // The install step fills this in. An unpacked build or ?raw uses Qt's loader.
-    const bundle = {"version": "1922a12e9b66ed7c", "sizes": [949645, 949645, 949645, 949645, 949645, 949645]};
+    const bundle = {"version": "1922a12e9b66ed7c", "sizes": [949645, 949645, 949645, 949645, 949645, 949645], "cdn": "https://cdn.jsdelivr.net/gh/1833183060/math-visualizer-web@ff448b86b1d76269391ee34e529ba1e3afee6142/", "hashes": ["udexvS8Iuc3ZE9NZbznjkumunbI8kqeNgD2c7KNhMr4=", "If2Z8kt1nDOBpZQI7NAfAsAOiqBVkvB6Pkzi7ymlzDs=", "veLW2Qv8ofLSqUVI4ev5NUB/vwbkcOojZk4wzvUj8RU=", "zWMSfbqKqfmVifhVsJMQHmrCpMIwldHt5+WyYbBftM0=", "g6kEkVmwD8pb9wd9mQtUWlM2DHrsJpzAONv4vUymLCI=", "e+HC6hZSKyWNo8WczLSrwVtdMgXA7ZHhHslFoMVfG1Y="]};
     const options = new URLSearchParams(location.search);
     function createSource(cdn) {
       const controller = new AbortController();
