@@ -512,6 +512,267 @@
           'a = '+a+'　·　欧氏内积 '+f(x*u+y*v)+'　·　相容内积 '+f(x*u/(a*a)+y*v),
           '蓝线为 v，红线为 Jv，虚线为 J²v = −v。内积 g(v,v) = x²/a² + y² 使 J 成为等距旋转。'];
       }
+    },
+    expression:{
+      title:'相等的表达式能否替换',intro:'把 a + b 换成整数 c。切换上下文，看看数值相等能否保证输出相等。',
+      controls:[['上下文 0 求值 · 1 深度',0,1,1,1],['a',0,5,1,2],['b',0,5,1,3],['c',0,10,1,5]],
+      draw(depth,a,b,c){
+        const x=depth?1:a+b,y=depth?0:c;
+        const node=(u,v,label)=>dot([u,v],'open',24)+text(u,v+6,label);
+        const art=text(150,26,'表达式 A')+text(450,26,'表达式 B')+
+          line([133,103],[95,158])+line([167,103],[205,158])+node(150,84,'+')+node(80,178,a)+node(220,178,b)+node(450,84,c)+
+          line([300,45],[300,268],'guide')+text(150,262,'C(A) = '+x)+text(450,262,'C(B) = '+y);
+        return [art,'求值 '+(a+b)+(a+b===c?' = ':' ≠ ')+c+'　·　'+(depth?'深度':'数值')+'输出 '+x+(x===y?' = ':' ≠ ')+y,
+          a+b!==c?'替换的前提不成立。先把 c 调到 a + b。':depth?'深度按最长路径的边数计算。这个反例说明按数值替换可能改变语法树深度。':'求值只读表达式的值。切换到深度，比较两个语法树的结构。'];
+      }
+    },
+    polynomial:{
+      title:'有限域上两种相等',intro:'在 𝔽₂ 上逐个切换系数，比较多项式本身和它在所有输入上的取值。',
+      controls:[['二次项 a',0,1,1,1],['一次项 b',0,1,1,1],['常数项 c',0,1,1,0]],
+      draw(a,b,c){
+        const vals=[c,(a+b+c)%2],zero=!vals.some(Boolean);
+        let art=text(145,30,'P = aX² + bX + c')+text(448,30,'输入 x　　　输出 P(x)');
+        for(const [i,v] of [a,b,c].entries()){
+          const u=65+80*i;
+          art+=line([u,212],[u,90],'guide')+dot([u,212-122*v],v?'hot':'cold',9)+text(u,258,['X²','X','1'][i]);
+        }
+        for(const [i,v] of vals.entries()){
+          art+=line([383,90+i*122],[512,90+v*122],v?'hot':'cold')+dot([383,90+i*122],'cold')+text(352,96+i*122,i)+dot([512,90+i*122],'hot')+text(545,96+i*122,i);
+        }
+        return [art,'系数 ('+[a,b,c].join(', ')+')　·　'+(a||b||c?'非零多项式':'零多项式')+'　·　'+(zero?'零函数':'非零函数'),
+          '左图纵坐标为系数，右图穷举 0、1。在 𝔽₂ 中加减相同，X² + X 在两点都取零。'];
+      }
+    },
+    beam:{
+      title:'束宽与被剪掉的最优路径',intro:'每步保留得分最高的 k 条路径。先只保留一条，再放宽束宽，看哪条路径能到达终点。',
+      controls:[['B 的额外得分',0,9,1,5],['束宽 k',1,2,1,1]],
+      draw(b,k){
+        const leaves=[7,6,4+b,5],best=Math.max(...leaves),got=Math.max(...leaves.slice(0,k*2));
+        let art=text(300,24,'起点 0');
+        for(let i=0;i<2;i++){
+          const x=150+i*300,c=i>=k?'guide':'cold';
+          art+=line([300,38],[x,97],c)+text(x,122,i?'B  +4':'A  +6');
+          for(let j=0;j<2;j++){
+            const n=2*i+j,u=x+75*(2*j-1),v=leaves[n];
+            art+=line([x,136],[u,220],c)+dot([u,220],v===best?'hot':i>=k?'muted':'cold')+
+              text(u,252,'+'+[1,0,b,1][n])+text(u,287,'总分 '+v);
+          }
+        }
+        return [art,'束宽 '+k+'　·　B₁ 得分 '+(4+b)+'　·　搜索结果 '+got+'　·　全局最优 '+best,
+          '使用累加分数，虚线是被剪掉的分支，红点是全树最优叶。'+(best>got?'B 的前缀分低，后续高分无法补救。':'当前保留了至少一条最优路径。')];
+      }
+    },
+    pooling:{
+      title:'PointNet 的对称聚合',intro:'重排四个点，再移动 D。观察输入顺序、首点特征和逐维最大值分别怎样变化。',
+      controls:[['循环移位',0,3,1,1],['D 的横坐标',0,5,1,3],['D 的纵坐标',0,5,1,2]],
+      draw(k,x,y){
+        const pts=[[1,3],[4,1],[2,4],[x,y]],X=Math.max(4,x),Y=Math.max(4,y);
+        let art=line([35,35],[35,258])+line([35,258],[270,258])+text(438,28,'次序　　 x　　 y');
+        const p=(u,v)=>[35+42*u,258-42*v];
+        art+=line(p(0,Y),p(X,Y),'dash')+line(p(X,0),p(X,Y),'dash')+dot(p(X,Y),'open',13);
+        const order=seq(4,i=>(i+k)%4);
+        order.forEach((j,i)=>{
+          const [u,v]=pts[j],h=68+i*43;
+          art+=dot(p(u,v),j===3?'hot':'cold',j===3?5:8)+text(350,h,'ABCD'[j])+text(440,h,u)+text(529,h,v);
+          if(u===X)art+=dot([440,h-6],'open',15);
+          if(v===Y)art+=dot([529,h-6],'open',15);
+        });
+        return [art+text(350,266,'max')+text(440,266,X)+text(529,266,Y),'顺序 '+order.map(i=>'ABCD'[i]).join('')+'　·　首点 ('+pts[k]+')　·　最大池化 ('+[X,Y]+')',
+          '以坐标作共享特征，红点是 D。空心圈标出逐列最大值，聚合向量可以不属于原点集。'];
+      }
+    },
+    ricci:{
+      title:'从截面曲率到两次取迹',intro:'在三维正交标架中调节三个坐标平面的截面曲率。先让它们都等于 1，再只改变 K₁₂。',
+      controls:[['K₁₂',-2,2,.1,1],['K₁₃',-2,2,.1,1],['K₂₃',-2,2,.1,1]],
+      draw(a,b,c){
+        const r=[a+b,a+c,b+c];
+        let art=text(150,29,'截面曲率')+text(450,29,'Ric(eᵢ, eᵢ)');
+        for(const [j,v] of [[a,b,c],r].entries()){
+          const x=170+300*j;
+          art+=line([x,56],[x,280],'guide');
+          v.forEach((n,i)=>{
+            const y=93+i*79,end=[x+22*n,y],color=n<0?'hot':'cold';
+            art+=text(31+300*j,y+6,j?'e'+'₁₂₃'[i]:['K₁₂','K₁₃','K₂₃'][i])+line([x,y],end,color)+dot(end,color)+text(end[0],y-14,f(n,1));
+          });
+        }
+        return [art,'Ric 对角元 ('+r.map(n=>f(n,1)).join(', ')+')　·　标量曲率 '+f(2*(a+b+c),1),
+          'Ric(e₁,e₁) = K₁₂ + K₁₃，其余两项同理。取迹时每个平面被计两次。这里只考察一点，不能据此判定全空间常曲率。'];
+      }
+    },
+    liouville:{
+      title:'扩圆与 Cauchy 估计',intro:'固定整函数的全局上界 M，把圆半径 R 扩大。试找一个能把导数上界压到 0.1 以下的半径。',
+      controls:[['半径 R',1,64,1,8],['全局上界 M',0,4,.5,2]],play:[0,64],
+      draw(r,m){
+        const p=u=>[292+4.3*u,251-202*m/u/4],center=[133,151];
+        const art=frame(...center,111,111)+dot(center,'guide',103)+dot(center,'open',1.6*r)+dot(center)+
+          line(center,[133+1.6*r,151],'hot')+text(133,28,'圆心 a 固定')+text(133,289,'R = '+r)+
+          line([292,40],[292,251])+line([292,251],[578,251])+curve(t=>p(1+t*63))+dot(p(r))+
+          text(438,27,'导数上界 M / R')+text(297,281,'1')+text(565,281,'64');
+        return [art,'R = '+r+'　·　|f′(a)| ≤ '+f(m/r,5)+'（上界约值）',
+          '必须对所有圆使用同一个 M。图中只画到 R = 64，证明用的是 R 可任意大。若 f(z) = z，圆心为 0 时 M(R) = R，估计就不会趋零。'];
+      }
+    },
+    reciprocal:{
+      title:'多项式的倒数与圆周最小模',intro:'取 P(z) = zⁿ − 1。让圆穿过单位根，观察圆周上 |1/P| 的上界何时失效。',
+      controls:[['半径 R',0,2,.01,1.5],['次数 n',1,6,1,3]],
+      draw(r,n){
+        const s=r**n,min=Math.abs(s-1),a=[140,150],b=[425,150],u=115/Math.max(1,s);
+        const art=text(140,24,'z 平面')+frame(...a,119,116)+dot(a,'guide',55)+dot(a,'open',55*r)+
+          seq(n,i=>dot([140+55*cos(tau*i/n),150-55*sin(tau*i/n)])).join('')+
+          text(425,24,'zⁿ 平面 · 自适应比例')+frame(...b,126,121)+dot(b,'open',s*u)+line([425+u,150],[425+s*u,150],'hot')+
+          dot([425+u,150])+dot([425+s*u,150],'cold',3)+text(140,293,'红点为 P 的根')+text(425,293,'到 1 的最短距离 '+f(min));
+        return [art,'R = '+r+'　·　'+(min?'圆周最大 |1/P| ≈ '+f(1/min,5):'圆周经过零点，倒数在此未定义'),
+          '圆周最小 |P| = |Rⁿ − 1|。大圆外倒数趋零。若假设多项式无根，才可在整个闭圆盘内用连续性和紧致性得到界。'];
+      }
+    },
+    chern:{
+      title:'换全纯标架，曲率会变吗',intro:'取线丛度量 h = exp(−a|z|²)，用 exp(bz) 倍的新标架。调节 b，比较两条联络系数曲线。',
+      controls:[['换架参数 b',-1,1,.1,.5],['曲率参数 a',-1,1,.1,1],['实轴坐标 x',-1,1,.05,.5]],
+      draw(b,a,x){
+        const p=(t,c)=>[150+106*t,151-50*(c-a*t)],q=450+106*x;
+        return [text(150,24,'θ 的 dz 系数')+frame(150,151,124,108)+line(p(-1,0),p(1,0),'cold')+
+          line(p(-1,b),p(1,b),'hot')+dot(p(x,0),'cold',7)+dot(p(x,b),'hot',4)+text(150,292,'蓝为原标架，红为新标架')+
+          text(450,24,'F 的 dz ∧ dz̄ 系数')+frame(450,151,124,108)+line([344,151-86*a],[556,151-86*a],'cold')+
+          line([q,151],[q,151-86*a],'guide')+dot([q,151-86*a])+text(450,292,'两者都是 '+a),
+          'x = '+x+'　·　原系数 '+f(-a*x)+'　·　新系数 '+f(b-a*x)+'　·　曲率系数 '+a,
+          '图取 z = x。原联络 θ = −a z̄ dz，换架后加 b dz。因 d(b dz) = 0，曲率 F = dθ 保持不变。'];
+      }
+    },
+    chernnumber:{
+      title:'射影直线上的第一 Chern 数',intro:'在 ℂℙ¹ 上扩大坐标圆盘，比较盘内和盘外的 Ricci 积分。改变度量的整体尺度，观察总量。',
+      controls:[['圆盘半径 R',0,8,.05,1],['度量倍数 c',.5,3,.5,1]],play:[0,8],
+      draw(r,c){
+        const mass=t=>2*t*t/(1+t*t),v=mass(r),y=250-98*v,p=t=>[302+t*33,250-98*mass(t)];
+        return [text(141,25,'球面上的积分区域')+dot([141,152],'open',98)+
+          '<clipPath id="cap"><circle cx="141" cy="152" r="98"/></clipPath><rect clip-path="url(#cap)" class="region" x="42" width="198" y="'+y+'" height="'+(250-y)+'"/>'+
+          line([141-98*sqrt(v*(2-v)),y],[141+98*sqrt(v*(2-v)),y],'hot')+text(141,291,'南极对应 z = 0')+
+          text(437,25,'盘内 ∫ ρ / (2π)')+line([302,54],[566,54],'dash')+text(284,60,'2')+line([302,54],[302,250])+line([302,250],[566,250])+
+          curve(t=>p(t*8))+dot(p(r))+text(302,285,'0')+text(566,285,'8')+text(435,285,'半径 R'),
+          'H(0) = '+c+'　·　盘内 '+f(v)+'　·　盘外 '+f(2-v)+'　·　总数 2',
+          'H = c/(1+|z|²)²。−i∂∂̄ log H 消去常数项 log c。归一化盘内积分为 2R²/(1+R²)，令 R → ∞ 得切丛的第一 Chern 数 2。'];
+      }
+    },
+    dolbeault:{
+      title:'周期边界与 Dolbeault 障碍',intro:'在方环面上解 ∂̄u = (a + cos nx) d z̄。把平均值 a 调到零，看看左右边界能否粘合。',
+      controls:[['平均值 a',-1,1,.05,.25],['频率 n',1,5,1,2]],
+      draw(a,n){
+        const p=x=>[44+512*x/tau,152-106*(2*a*(x-Math.PI)+2*sin(n*x)/n)/8.4];
+        const start=p(0),end=p(tau);
+        return [text(300,25,'局部解 u(x) = 2a(x − π) + 2 sin(nx)/n')+
+          line([44,152],[556,152])+line([44,44],[44,260],'guide')+line([556,44],[556,260],'guide')+
+          curve(t=>p(t*tau))+line(start,[556,start[1]],'dash')+line([556,start[1]],end,'hot')+
+          dot(start,'cold')+dot(end)+text(44,287,'0')+text(556,287,'2π')+text(300,287,'左右识别，纵轴为 u'),
+          '边界跳跃 4πa ≈ '+f(2*tau*a)+'　·　'+(a?'无全局周期解':'可粘合为全局解'),
+          'z = x + iy，两个周期都是 2π。任何周期函数的 ∂̄ 导数系数积分都为零，故非零平均值排除所有全局解。a = 0 时图中给出了一个解。'];
+      }
+    },
+    embedding:{
+      title:'全纯嵌入与尖点',intro:'同时移动两个参数曲线上的点。令 t = 0，观察哪个映射的微分失去单射性。',
+      controls:[['实切片参数 t',-1,1,.01,.5]],
+      draw(t){
+        let art='';
+        for(const j of [0,1]){
+          const p=s=>j?[384+122*s*s,153-82*s**3]:[150+103*s,224-128*s*s];
+          const [x,y]=p(t),[u,v]=j?[244*t,-246*t*t]:[103,-256*t];
+          art+=text(150+300*j,26,j?'G(t) = (t², t³)':'F(t) = (t, t²)')+
+            curve(s=>p(2*s-1))+path([[x-.13*u,y-.13*v],[x+.13*u,y+.13*v]],'hot')+dot([x,y])+
+            text(150+300*j,292,j?'G′ = ('+f(2*t)+', '+f(3*t*t)+')':'F′ = (1, '+f(2*t)+')');
+        }
+        return [art,'t = '+t+'　·　F 的复秩 1　·　G 的复秩 '+(t?1:0),
+          '映射从 ℂ 到 ℂ²，图只画实切片，红线表示微分方向。F 在像上有连续逆投影。G 虽单射，却在 0 处微分为零，所以不是全纯嵌入。'];
+      }
+    },
+    hodge:{
+      title:'Hodge 菱形与分次求和',intro:'取两条紧黎曼曲面的乘积。改变种数，再选择总次数 k，沿高亮行相加得到 Betti 数。',
+      controls:[['总次数 k',0,4,1,2],['第一条曲面的种数 g',0,5,1,1],['第二条曲面的种数 h',0,5,1,2]],
+      draw(k,g,h){
+        // Multiply the Hodge polynomials of two smooth compact curves.
+        const coeff=seq(3,()=>[0,0,0]);
+        for(const i of [0,1])for(const j of [0,1])for(const u of [0,1])for(const v of [0,1])
+          coeff[i+u][j+v]+=(i===j?1:g)*(u===v?1:h);
+        let art='',row=[];
+        for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+          const x=300+96*(i-j),y=32+53*(i+j),val=coeff[i][j];
+          if(i+j===k){art+=dot([x,y],'open',25);row.push(val)}
+          art+=text(x,y+6,val);
+        }
+        return [art+text(103,41,'左下 q 增大')+text(495,41,'右下 p 增大')+text(300,298,'同一行左右对称'),
+          'k = '+k+'　·　b'+ '₀₁₂₃₄'[k]+' = '+row.join(' + ')+' = '+row.reduce((a,b)=>a+b),
+          '单条曲面的四个 Hodge 数为 1、g、g、1。乘积按双次数卷积。紧 Kähler 情形下，p + q = k 的各项直和给出第 k 次复 de Rham 上同调。'];
+      }
+    },
+    harmonic:{
+      title:'平坦环面上的调和模态',intro:'在边长 2π 的平坦方环面上考察 exp(i(mx + ny))。同时把两个频率调到零，观察调和分量。',
+      controls:[['横频率 m',0,4,1,2],['纵频率 n',0,4,1,1]],
+      draw(m,n){
+        const d=m*m+n*n;
+        let art=text(154,27,'模态的实部')+text(443,27,'Laplacian 特征值');
+        for(let i=0;i<25;i++)for(let j=0;j<25;j++){
+          const v=cos(tau*(i*m+j*n)/24);
+          art+=dot([46+9*i,256-9*j],v>0?'cold':'hot',.12+2.8*Math.abs(v));
+        }
+        for(const [i,v] of [d,d/2].entries()){
+          const y=108+95*i;
+          art+=line([340,y],[560,y])+line([340,y],[340+6.8*v,y],i?'hot':'cold')+dot([340+6.8*v,y],i?'hot':'cold')+text(445,y-22,(i?'Δ∂̄':'Δd')+'　'+v);
+        }
+        return [art+text(154,292,'蓝正 · 红负 · 对边识别'),'λd = '+d+'　·　λ∂̄ = '+d/2+'　·　'+(d?'非调和':'常数调和模态'),
+          '标准欧氏度量下 Δd = −∂ₓ² − ∂ᵧ²，Kähler 恒等式给出 Δd = 2Δ∂̄。图中只取函数，点的大小表示实部的绝对值。'];
+      }
+    },
+    cochain:{
+      title:'李括号如何改变上同调',intro:'固定三维实向量空间，只让 [X,Y] = λZ 非零或退化。观察平凡实系数复形中哪些维数改变。',
+      controls:[['括号系数 λ',-2,2,.1,1],['Z 对偶分量 c',-2,2,.1,1]],
+      draw(l,c){
+        const rank=l===0?0:1,b=3-rank;
+        let art=text(300,27,'Chevalley–Eilenberg 复形');
+        for(let i=0;i<4;i++){
+          const x=75+150*i;
+          art+=text(x,75,'C'+'⁰¹²³'[i]);
+          if(i<3)art+=line([x+28,124],[x+122,124],i===1&&rank?'hot':'guide')+text(x+75,108,'秩 '+(i===1?rank:0));
+          const dim=i===0||i===3?1:3;
+          for(let j=0;j<dim;j++)art+=dot([x,124+j*31],j===0&&dim===3&&rank?'hot':'cold',8);
+          art+=text(x,250,'dim H'+'⁰¹²³'[i]+' = '+(dim===3?b:1));
+        }
+        return [art+text(300,292,'红点对应 Z* 和 X* ∧ Y*'),
+          'λ = '+l+'　·　d(cZ*)(X,Y) = '+f(-l*c)+'　·　上同调维数 (1, '+b+', '+b+', 1)',
+          'Z 为中心元。dα(X,Y) = −α([X,Y])，故 dZ* = −λ X* ∧ Y*，其余基一形式和所有二形式均闭。c 改变选取的上链，λ 才决定微分的秩。'];
+      }
+    },
+    haar:{
+      title:'用 Haar 平均得到不变内积',intro:'让单位向量绕圆转动。比较原二次型、等距取样的均值与 SO(2) 上的连续平均。',
+      controls:[['方向角 θ (°)',0,360,1,30],['等距样本数 N',1,12,1,4],['横向权重 a',1,5,.25,4]],play:[0,360],
+      draw(t,n,a){
+        const s=t*tau/360,Q=u=>1+(a-1)*cos(u)**2,mean=(a+1)/2;
+        const points=seq(n,i=>s+i*tau/n),avg=points.reduce((v,u)=>v+Q(u)/n,0);
+        let art=text(144,24,'取样方向')+frame(144,154,120,114)+dot([144,154],'guide',99);
+        points.forEach((u,i)=>{
+          const p=[144+99*cos(u),154-99*sin(u)];
+          art+=line([144,154],p,i?'cold':'hot')+dot(p,i?'cold':'hot');
+        });
+        art+=text(442,24,'Q(v) = ax² + y²');
+        [Q(s),avg,mean].forEach((v,i)=>{
+          const y=93+i*84;
+          art+=text(440,y-15,['原值','离散均值','Haar 均值'][i]+'　'+f(v))+line([328,y],[548,y])+dot([328+44*v,y],i?'cold':'hot');
+        });
+        return [art,'θ = '+t+'°　·　离散均值 '+f(avg)+'　·　连续平均 '+f(mean),
+          'sin² 和 cos² 在整圈上的平均都是 1/2，故平均矩阵为 (a+1)I/2。这个二次型用 N ≥ 3 的等距方向就能精确求平均。'];
+      }
+    },
+    spin:{
+      title:'SU(2) 到 SO(3) 的双覆盖',intro:'绕固定轴旋转。让角度停在 360° 和 720°，比较旋转和从单位元出发的提升。',
+      controls:[['转角 θ (°)',0,720,1,360]],play:[0,720],
+      draw(t){
+        let art='';
+        for(const [x,k] of [[150,1],[450,2]]){
+          const u=t*tau/(360*k),p=a=>[x+96*cos(a),151-96*sin(a)];
+          art+=frame(x,151,116,110)+text(x,26,k===1?'SO(3) · 赤道向量':'SU(2) · 首个对角元')+
+            dot([x,151],'guide',96)+curve(a=>p(a*u))+line([x,151],p(u),'hot')+dot(p(u))+
+            text(x,290,k===1?'转角 '+t+'°':'相位 '+t/2+'°');
+          if(k===2)art+=dot(p(u+Math.PI),'open',7);
+        }
+        return [art,'θ = '+t+'°　·　旋转'+(t%360?'未复位':'复位')+'　·　提升'+(t%720===0?'到 I':t===360?'到 −I':'未到 ±I'),
+          '取 U = diag(exp(iθ/2), exp(−iθ/2))。共轭作用把非对角复坐标乘以 exp(iθ)。右图空心点对应 −U，与 U 给出同一旋转。'];
+      }
     }
   };
   if(typeof module!=='undefined')module.exports=labs;
