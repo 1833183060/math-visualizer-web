@@ -1,7 +1,7 @@
 // Embed an independent MathStudio page in an article. URLs are relative to
 // this module so moving the complete publication directory keeps links valid.
 class MathDemo extends HTMLElement {
-    static observedAttributes = ['feature', 'title', 'suite'];
+    static observedAttributes = ['feature', 'title', 'suite', 'equation'];
 
     constructor() {
         super();
@@ -40,6 +40,9 @@ class MathDemo extends HTMLElement {
         }
         const path = this.hasAttribute('suite') ? './index.html?feature=' + id : './features/' + id + '/index.html';
         const url = new URL(path, import.meta.url);
+        const equation = this.getAttribute('equation');
+        if (equation && (id === 'algebraic-real' || id === 'algebraic-curve'))
+            url.searchParams.set('equation', equation);
         this.frame.title = this.getAttribute('title') || 'MathStudio · ' + id;
         if (this.frame.src !== url.href) this.frame.src = url.href;
     }

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#161c24">
   <link rel="icon" href="data:,">
   <link rel="preload" href="./qtloader.js" as="script">
-  <link rel="preload" href="./MathStudio.js?v=1922a12e9b66ed7c" as="script">
+  <link rel="preload" href="./MathStudio.js?v=37188b499e4a2770" as="script">
   <title>数学可视化实验室 · MathStudio</title>
   <style>
     body { margin: 0; color: #eceff1; background: #161c24; font: 16px system-ui, sans-serif; }
@@ -19,6 +19,18 @@
   </style>
 </head>
 <body>
+  <script>
+    const courseOptions = new URLSearchParams(location.search);
+    if (/^lab-[a-z0-9-]+$/.test(courseOptions.get('feature'))) {
+      location.replace('./course-labs/index.html' + location.search + location.hash);
+    } else if (!courseOptions.has('feature')) {
+      const a=document.createElement('a');
+      a.href='./course-labs/index.html';
+      a.textContent='课程实验 ↗';
+      a.style.cssText='position:fixed;bottom:10px;right:14px;color:#cff5ed;background:#153b46;border:1px solid #4d837f;border-radius:6px;font-size:14px;text-decoration:none;z-index:10';
+      document.body.append(a);
+    }
+  </script>
   <main id="screen"></main>
   <div id="status" role="status">
     <h1>数学可视化实验室</h1>
@@ -32,7 +44,7 @@
     const message = document.getElementById('message');
     const progress = document.getElementById('progress');
     // The install step fills this in. An unpacked build or ?raw uses Qt's loader.
-    const bundle = {"version": "1922a12e9b66ed7c", "sizes": [949645, 949645, 949645, 949645, 949645, 949645], "cdn": "https://cdn.jsdelivr.net/gh/1833183060/math-visualizer-web@ff448b86b1d76269391ee34e529ba1e3afee6142/", "hashes": ["udexvS8Iuc3ZE9NZbznjkumunbI8kqeNgD2c7KNhMr4=", "If2Z8kt1nDOBpZQI7NAfAsAOiqBVkvB6Pkzi7ymlzDs=", "veLW2Qv8ofLSqUVI4ev5NUB/vwbkcOojZk4wzvUj8RU=", "zWMSfbqKqfmVifhVsJMQHmrCpMIwldHt5+WyYbBftM0=", "g6kEkVmwD8pb9wd9mQtUWlM2DHrsJpzAONv4vUymLCI=", "e+HC6hZSKyWNo8WczLSrwVtdMgXA7ZHhHslFoMVfG1Y="]};
+    const bundle = {"version": "37188b499e4a2770", "sizes": [1009641, 1009641, 1009641, 1009641, 1009641, 1009641]};
     const options = new URLSearchParams(location.search);
     function createSource(cdn) {
       const controller = new AbortController();
@@ -157,7 +169,7 @@
     if (compiled) compiled.catch(() => {});
   </script>
   <script src="./qtloader.js"></script>
-  <script src="./MathStudio.js?v=1922a12e9b66ed7c"></script>
+  <script src="./MathStudio.js?v=37188b499e4a2770"></script>
   <script>
     function failed(error) {
       console.error(error);
@@ -168,8 +180,12 @@
     }
     try {
       const feature = options.get('feature');
+      const args = feature && /^[a-z][a-z0-9-]*$/.test(feature) ? ['--feature', feature] : [];
+      const equation = options.get('equation');
+      if (equation && 'MathStudio' === 'MathStudio')
+        args.push('--equation=' + equation.slice(0,1025).replaceAll('\0','?'));
       qtLoad({
-        arguments: feature && /^[a-z][a-z0-9-]*$/.test(feature) ? ['--feature', feature] : [],
+        arguments: args,
         qt: {
           entryFunction: window.visualizer_entry,
           module: compiled,
